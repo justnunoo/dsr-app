@@ -494,7 +494,7 @@ export default function DSRPage() {
         </button>
 
         <p className="text-center text-xs text-slate-400 pb-4">
-          PDF downloads automatically · File name: ADS-DSR-{date.split('-')[0]}-{reportNum.padStart(3,'0') || '___'}.pdf
+          PDF downloads automatically · File name: MSCP_T3_Daily_Report_{date ? `${date.split('-')[2]}-${date.split('-')[1]}-${date.split('-')[0]}` : 'DD-MM-YYYY'}.pdf
         </p>
       </div>
     </main>

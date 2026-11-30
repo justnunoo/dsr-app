@@ -65,7 +65,7 @@ function pageHeader(doc: jsPDF, reportRef: string) {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(7);
   doc.setTextColor(...MGREY);
-  doc.text('PROJECT SITE: TERMINAL 3, Kotoka International Airport, Accra, Ghana', 55, 20.5);
+  doc.text('PROJECT SITE: TERMINAL 3, Accra International Airport, Accra, Ghana', 55, 20.5);
 
   // Report ref
   doc.setFont('helvetica', 'bold');
@@ -185,7 +185,8 @@ export async function generateDSR(data: DSRData) {
   const paddedNum = data.reportNum.padStart(3, '0');
   const year = data.date ? data.date.split('-')[0] : new Date().getFullYear().toString();
   const reportRef = `DSR-${year}-${paddedNum}`;
-  const fileName = `ADS-${reportRef}.pdf`;
+  const [fy, fm, fd] = (data.date || new Date().toISOString().slice(0, 10)).split('-');
+  const fileName = `MSCP_T3_Daily_Report_${fd}-${fm}-${fy}.pdf`;
 
   pageHeader(doc, reportRef);
   let y = 28;
