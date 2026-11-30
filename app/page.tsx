@@ -117,7 +117,8 @@ export default function DSRPage() {
 
   // Photos
   const [images, setImages] = useState<PhotoEvidence[]>([]);
-  const photoRef = useRef<HTMLInputElement>(null);
+  const photoRef  = useRef<HTMLInputElement>(null);
+  const importRef = useRef<HTMLInputElement>(null);
 
   const [generating, setGenerating] = useState(false);
   const [error,      setError]      = useState('');
@@ -156,6 +157,66 @@ export default function DSRPage() {
   const updateCaption = (i: number, v: string) =>
     setImages(prev => prev.map((img, idx) => idx === i ? { ...img, caption: v } : img));
 
+  // ─── Shared payload ──────────────────────────────────────────────────────────
+  const buildPayload = (): DSRData => ({
+    reportNum, date, shift, weather, preparedBy, reviewedBy,
+    workItems, progressItems,
+    qaqcInspections, testsResults, ncrs, hseNotes, permitsChecked,
+    delays, constraints, instructions, priorityNextShift,
+    workProgress, supervisor, siteManager,
+    images,
+  });
+
+  // ─── Save draft ──────────────────────────────────────────────────────────────
+  const handleSaveDraft = () => {
+    const [y, m, d] = (date || new Date().toISOString().slice(0, 10)).split('-');
+    const blob = new Blob([JSON.stringify(buildPayload(), null, 2)], { type: 'application/json' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = `MSCP_T3_Daily_Report_${d}-${m}-${y}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // ─── Load draft ──────────────────────────────────────────────────────────────
+  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const d: DSRData = JSON.parse(ev.target?.result as string);
+        setReportNum(d.reportNum);
+        setDate(d.date);
+        setShift(d.shift);
+        setWeather(d.weather);
+        setPreparedBy(d.preparedBy);
+        setReviewedBy(d.reviewedBy);
+        setWorkItems(d.workItems);
+        setProgressItems(d.progressItems);
+        setQaqcInspections(d.qaqcInspections);
+        setTestsResults(d.testsResults);
+        setNcrs(d.ncrs);
+        setHseNotes(d.hseNotes);
+        setPermitsChecked(d.permitsChecked);
+        setDelays(d.delays);
+        setConstraints(d.constraints);
+        setInstructions(d.instructions);
+        setPriorityNextShift(d.priorityNextShift);
+        setWorkProgress(d.workProgress);
+        setSupervisor(d.supervisor);
+        setSiteManager(d.siteManager);
+        setImages(d.images ?? []);
+        setError('');
+      } catch {
+        setError('Could not load draft — file may be corrupted or wrong format.');
+      }
+    };
+    reader.readAsText(file);
+    if (importRef.current) importRef.current.value = '';
+  };
+
   // ─── Generate ────────────────────────────────────────────────────────────────
   const handleGenerate = async () => {
     if (!reportNum) { setError('Please enter a Report Number.'); return; }
@@ -163,15 +224,7 @@ export default function DSRPage() {
     setError('');
     setGenerating(true);
     try {
-      const payload: DSRData = {
-        reportNum, date, shift, weather, preparedBy, reviewedBy,
-        workItems, progressItems,
-        qaqcInspections, testsResults, ncrs, hseNotes, permitsChecked,
-        delays, constraints, instructions, priorityNextShift,
-        workProgress, supervisor, siteManager,
-        images,
-      };
-      await generateDSR(payload);
+      await generateDSR(buildPayload());
     } catch (err) {
       console.error(err);
       setError('PDF generation failed. Check the console for details.');
@@ -484,11 +537,29 @@ export default function DSRPage() {
           </div>
         )}
 
+        <div className="flex gap-3 mt-4">
+          <button
+            type="button"
+            onClick={() => importRef.current?.click()}
+            className="flex-1 border-2 border-[#003366] text-[#003366] hover:bg-blue-50 font-semibold text-sm py-2.5 rounded-lg transition"
+          >
+            📂 Load Draft
+          </button>
+          <button
+            type="button"
+            onClick={handleSaveDraft}
+            className="flex-1 border-2 border-[#003366] text-[#003366] hover:bg-blue-50 font-semibold text-sm py-2.5 rounded-lg transition"
+          >
+            💾 Save Draft
+          </button>
+        </div>
+        <input ref={importRef} type="file" accept=".json" className="hidden" onChange={handleImport} />
+
         <button
           type="button"
           disabled={generating}
           onClick={handleGenerate}
-          className="w-full bg-[#003366] hover:bg-[#004080] disabled:bg-slate-400 text-white font-bold text-base py-3 rounded-lg shadow-md transition mt-4"
+          className="w-full bg-[#003366] hover:bg-[#004080] disabled:bg-slate-400 text-white font-bold text-base py-3 rounded-lg shadow-md transition mt-3"
         >
           {generating ? 'Generating PDF…' : '📄 Generate Daily Site Report PDF'}
         </button>
